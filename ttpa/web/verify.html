@@ -1,0 +1,155 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ttpa — verify points</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #101014; color: #e8e8ee; display: flex; height: 100vh; overflow: hidden; }
+  #left { width: 46%; min-width: 420px; display: flex; flex-direction: column; border-right: 1px solid #2a2a33; }
+  #right { flex: 1; overflow-y: auto; }
+  video { width: 100%; background: #000; }
+  #detail { padding: 12px 16px; font-size: 14px; line-height: 1.7; }
+  #detail .kbd { background: #26262e; border: 1px solid #3a3a45; border-radius: 4px; padding: 0 6px; font-family: monospace; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th { position: sticky; top: 0; background: #1a1a22; padding: 6px 8px; text-align: left; color: #9a9ab0; z-index: 1; }
+  td { padding: 5px 8px; border-bottom: 1px solid #1e1e26; cursor: pointer; white-space: nowrap; }
+  tr.sel td { background: #24324a; }
+  tr.verified td:first-child { border-left: 3px solid #57c785; }
+  tr.lowconf td { color: #ffb27a; }
+  tr.nullrow td { color: #777; }
+  .conf { font-variant-numeric: tabular-nums; }
+  .pill { border-radius: 9px; padding: 1px 8px; font-size: 11.5px; }
+  .pillA { background: #2c5a8f; } .pillB { background: #8f3a2c; }
+  #topbar { padding: 8px 14px; background: #17171e; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  button { background: #2c6e49; color: #fff; border: 0; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+  button.secondary { background: #3a3a45; }
+  #scoreline { font-weight: 600; color: #7fd4a0; }
+  #msg { color: #ffd479; font-size: 13px; }
+  select { background: #26262e; color: #eee; border: 1px solid #3a3a45; border-radius: 4px; padding: 3px; }
+</style>
+</head>
+<body>
+<div id="left">
+  <video id="player" controls autoplay muted playsinline></video>
+  <div id="detail"></div>
+</div>
+<div id="right">
+  <div id="topbar">
+    <span id="scoreline"></span>
+    <select id="sortmode">
+      <option value="time">Sort: match order</option>
+      <option value="conf">Sort: lowest confidence first</option>
+    </select>
+    <button id="redecode">Re-decode with corrections</button>
+    <button id="recompute" class="secondary">Recompute analytics</button>
+    <span id="msg"></span>
+  </div>
+  <table id="tbl">
+    <thead><tr>
+      <th>#</th><th>Game</th><th>Score</th><th>Srv</th><th>Winner</th><th>Ending</th>
+      <th>Len</th><th class="conf">Conf</th><th>t</th>
+    </tr></thead>
+    <tbody></tbody>
+  </table>
+</div>
+<script>
+let points = [], order = [], sel = 0, names = {A: 'A', B: 'B'};
+
+const ENDINGS = ['net_error','out_error','unreturned','serve_fault','let','not_a_point','unknown'];
+function fmt(t){ const m = Math.floor(t/60), s = (t%60).toFixed(0).padStart(2,'0'); return `${m}:${s}`; }
+
+async function load() {
+  const res = await fetch('/api/state');
+  const data = await res.json();
+  points = data.points; names = data.players;
+  document.getElementById('scoreline').textContent =
+    `${names.A} ${data.match_score.A} — ${data.match_score.B} ${names.B}   (games)`;
+  resort(); render(); select(Math.min(sel, order.length-1), false);
+}
+function resort() {
+  const mode = document.getElementById('sortmode').value;
+  order = points.map((_, i) => i);
+  if (mode === 'conf') order.sort((a, b) => points[a].confidence - points[b].confidence);
+}
+function render() {
+  const tb = document.querySelector('#tbl tbody');
+  tb.innerHTML = '';
+  order.forEach((pi, row) => {
+    const p = points[pi];
+    const tr = document.createElement('tr');
+    tr.className = (row === sel ? 'sel ' : '') + (p.verified ? 'verified ' : '') +
+                   (p.confidence < 0.7 ? 'lowconf ' : '') + (p.is_point ? '' : 'nullrow');
+    const w = p.is_point ? `<span class="pill pill${p.winner}">${names[p.winner] || p.winner}</span>` : '—';
+    tr.innerHTML = `<td>${p.segment_index}</td><td>${p.is_point ? p.game_index + 1 : ''}</td>` +
+      `<td>${p.is_point ? p.score_before[0] + '-' + p.score_before[1] : ''}</td>` +
+      `<td>${p.server || ''}</td><td>${w}</td><td>${p.ending}${p.is_ace ? ' (ace)' : ''}</td>` +
+      `<td>${p.est_strokes || ''}</td><td class="conf">${p.confidence.toFixed(2)}</td>` +
+      `<td>${fmt(p.t_start)}</td>`;
+    tr.onclick = () => select(row, true);
+    tb.appendChild(tr);
+  });
+}
+function select(row, scroll) {
+  sel = Math.max(0, Math.min(row, order.length - 1));
+  const p = points[order[sel]];
+  document.querySelectorAll('#tbl tbody tr').forEach((tr, i) => tr.classList.toggle('sel', i === sel));
+  if (scroll !== false) {
+    const tr = document.querySelectorAll('#tbl tbody tr')[sel];
+    if (tr) tr.scrollIntoView({block: 'nearest'});
+  }
+  const v = document.getElementById('player');
+  v.src = `/clips/${p.segment_index}`; v.play().catch(() => {});
+  document.getElementById('detail').innerHTML =
+    `<b>Segment ${p.segment_index}</b> &nbsp; ${fmt(p.t_start)}–${fmt(p.t_end)} &nbsp; ` +
+    `${p.is_point ? `game ${p.game_index + 1}, score ${p.score_before[0]}-${p.score_before[1]}, server ${p.server || '?'}` : 'not a point'} ` +
+    `${p.verified ? ' &nbsp;<b style="color:#57c785">✓ verified</b>' : ''}<br>` +
+    `Keys: <span class="kbd">j</span>/<span class="kbd">k</span> next/prev &nbsp; ` +
+    `<span class="kbd">q</span> near won &nbsp; <span class="kbd">w</span> far won &nbsp; ` +
+    `<span class="kbd">n</span> net &nbsp; <span class="kbd">o</span> out &nbsp; <span class="kbd">u</span> unreturned &nbsp; ` +
+    `<span class="kbd">f</span> serve fault &nbsp; <span class="kbd">l</span> let &nbsp; <span class="kbd">x</span> not a point &nbsp; ` +
+    `<span class="kbd">v</span> confirm as-is &nbsp; <span class="kbd">r</span> replay`;
+}
+async function correct(patch) {
+  const p = points[order[sel]];
+  const res = await fetch(`/api/points/${p.segment_index}`, {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(patch)});
+  if (res.ok) {
+    document.getElementById('msg').textContent =
+      `saved correction for segment ${p.segment_index} — re-decode to apply`;
+    p.verified = true;
+    render(); select(sel, false);
+  }
+}
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+  const p = points[order[sel]];
+  switch (e.key) {
+    case 'j': select(sel + 1); break;
+    case 'k': select(sel - 1); break;
+    case 'q': correct({winner_side: 'near'}); break;
+    case 'w': correct({winner_side: 'far'}); break;
+    case 'n': correct({ending: 'net_error'}); break;
+    case 'o': correct({ending: 'out_error'}); break;
+    case 'u': correct({ending: 'unreturned'}); break;
+    case 'f': correct({ending: 'serve_fault'}); break;
+    case 'l': correct({is_point: false, ending: 'let'}); break;
+    case 'x': correct({is_point: false, ending: 'not_a_point'}); break;
+    case 'v': correct({confirm: true, winner_side: p.winner_side, ending: p.ending, is_point: p.is_point}); break;
+    case 'r': { const v = document.getElementById('player'); v.currentTime = 0; v.play(); } break;
+  }
+});
+document.getElementById('sortmode').onchange = () => { resort(); render(); select(0); };
+document.getElementById('redecode').onclick = async () => {
+  document.getElementById('msg').textContent = 're-decoding ...';
+  await fetch('/api/redecode', {method: 'POST'});
+  await load();
+  document.getElementById('msg').textContent = 're-decoded with corrections.';
+};
+document.getElementById('recompute').onclick = async () => {
+  await fetch('/api/recompute', {method: 'POST'});
+  document.getElementById('msg').textContent = 'analytics recomputed.';
+};
+load();
+</script>
+</body>
+</html>

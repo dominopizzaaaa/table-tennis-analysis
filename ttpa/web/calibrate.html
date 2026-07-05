@@ -1,0 +1,114 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ttpa — table calibration</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #111; color: #eee; }
+  header { padding: 10px 16px; background: #1b1b1b; display: flex; gap: 16px; align-items: center; }
+  header b { color: #7fd4a0; }
+  #wrap { position: relative; margin: 12px auto; width: fit-content; }
+  #frame { display: block; max-width: 96vw; }
+  #overlay { position: absolute; left: 0; top: 0; cursor: crosshair; }
+  button { background: #2c6e49; color: #fff; border: 0; padding: 8px 14px; border-radius: 6px; cursor: pointer; }
+  button:disabled { background: #444; cursor: default; }
+  button.secondary { background: #444; }
+  #status { color: #ffd479; }
+  .hint { color: #999; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <b>ttpa calibration</b>
+  <span id="status">Click corner 1 of 4: <b>FAR-LEFT</b></span>
+  <button id="undo" class="secondary">Undo</button>
+  <button id="reset" class="secondary">Reset</button>
+  <button id="save" disabled>Save calibration</button>
+  <span class="hint">Order: far-left &rarr; far-right &rarr; near-right &rarr; near-left (as seen from the camera). Use another frame: add ?t=SECONDS to the URL.</span>
+</header>
+<div id="wrap">
+  <img id="frame" src="/frame.jpg{QUERY}">
+  <canvas id="overlay"></canvas>
+</div>
+<script>
+const NAMES = ["FAR-LEFT", "FAR-RIGHT", "NEAR-RIGHT", "NEAR-LEFT"];
+const img = document.getElementById('frame');
+const cv = document.getElementById('overlay');
+const status_ = document.getElementById('status');
+let pts = [];   // image-natural coordinates
+let regions = null;
+
+function fit() {
+  cv.width = img.clientWidth; cv.height = img.clientHeight;
+  draw();
+}
+img.onload = fit; window.onresize = fit;
+
+function toNatural(e) {
+  const r = img.getBoundingClientRect();
+  const sx = img.naturalWidth / r.width, sy = img.naturalHeight / r.height;
+  return [(e.clientX - r.left) * sx, (e.clientY - r.top) * sy];
+}
+function toCanvas(p) {
+  const sx = cv.width / img.naturalWidth, sy = cv.height / img.naturalHeight;
+  return [p[0] * sx, p[1] * sy];
+}
+function draw() {
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  if (regions) {
+    const colors = {table:'#7fd4a0', net_band:'#ffd479', beyond_far:'#ff8a7a', beyond_near:'#8ab4ff', near_half:'#557', far_half:'#557'};
+    for (const [name, poly] of Object.entries(regions)) {
+      ctx.beginPath();
+      poly.forEach((p, i) => { const c = toCanvas(p); i ? ctx.lineTo(...c) : ctx.moveTo(...c); });
+      ctx.closePath();
+      ctx.strokeStyle = colors[name] || '#888'; ctx.lineWidth = name === 'table' ? 3 : 1.5;
+      ctx.stroke();
+    }
+  }
+  pts.forEach((p, i) => {
+    const c = toCanvas(p);
+    ctx.fillStyle = '#ffd479'; ctx.beginPath(); ctx.arc(c[0], c[1], 6, 0, 7); ctx.fill();
+    ctx.fillStyle = '#111'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(i + 1, c[0], c[1] + 4);
+  });
+  if (pts.length >= 2 && !regions) {
+    const ctx2 = cv.getContext('2d');
+    ctx2.beginPath();
+    pts.forEach((p, i) => { const c = toCanvas(p); i ? ctx2.lineTo(...c) : ctx2.moveTo(...c); });
+    ctx2.strokeStyle = '#7fd4a0'; ctx2.lineWidth = 2; ctx2.stroke();
+  }
+}
+cv.addEventListener('click', async e => {
+  if (pts.length >= 4) return;
+  pts.push(toNatural(e));
+  if (pts.length === 4) {
+    status_.innerHTML = 'Previewing regions ...';
+    const res = await fetch('/preview', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({corners: pts})});
+    const data = await res.json();
+    regions = data.regions;
+    status_.innerHTML = 'Check the regions, then <b>Save</b>.';
+    document.getElementById('save').disabled = false;
+  } else {
+    status_.innerHTML = `Click corner ${pts.length + 1} of 4: <b>${NAMES[pts.length]}</b>`;
+  }
+  draw();
+});
+document.getElementById('undo').onclick = () => {
+  pts.pop(); regions = null; document.getElementById('save').disabled = true;
+  status_.innerHTML = `Click corner ${pts.length + 1} of 4: <b>${NAMES[pts.length]}</b>`;
+  draw();
+};
+document.getElementById('reset').onclick = () => {
+  pts = []; regions = null; document.getElementById('save').disabled = true;
+  status_.innerHTML = `Click corner 1 of 4: <b>${NAMES[0]}</b>`;
+  draw();
+};
+document.getElementById('save').onclick = async () => {
+  const res = await fetch('/save', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({corners: pts})});
+  if (res.ok) { status_.innerHTML = '<b style="color:#7fd4a0">Saved.</b> You can close this tab and run analyze.'; }
+  else { status_.innerHTML = '<b style="color:#ff8a7a">Save failed.</b>'; }
+};
+</script>
+</body>
+</html>
