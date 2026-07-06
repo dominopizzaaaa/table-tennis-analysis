@@ -196,7 +196,9 @@ def run_decode(ws: Workspace, cfg: PipelineConfig) -> list[PointDecision]:
             winner = Player(label)
             ending = Ending(corr["ending"]) if corr.get("ending") else \
                 pick_ending(obs, side.value if side else None)
-            is_ace = ending is Ending.UNRETURNED and obs.segment.est_strokes <= 2
+            is_ace = (ending is Ending.UNRETURNED
+                      and obs.segment.est_strokes <= 2
+                      and server is winner)  # a short receive winner is not an ace
             d = PointDecision(
                 segment_index=obs.segment.index, is_point=True,
                 winner=winner, winner_side=side, ending=ending,
