@@ -35,6 +35,9 @@ _PLANE_REGIONS = {
     "net_band":    (-0.10, NET_Y - 0.12, TABLE_WID + 0.10, NET_Y + 0.12),
     "beyond_far":  (-0.30, TABLE_LEN + 0.02, TABLE_WID + 0.30, TABLE_LEN + 0.85),
     "beyond_near": (-0.30, -0.85, TABLE_WID + 0.30, -0.02),
+    # where the players stand: drives the audio-free rally detector
+    "near_player_zone": (-0.45, -2.3, TABLE_WID + 0.45, -0.05),
+    "far_player_zone":  (-0.45, TABLE_LEN + 0.05, TABLE_WID + 0.45, TABLE_LEN + 2.3),
 }
 
 

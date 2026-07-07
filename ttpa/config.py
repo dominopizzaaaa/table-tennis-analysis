@@ -42,6 +42,15 @@ class SegmentConfig:
     motion_gate: bool = True        # require table motion during the rally
     motion_gate_quantile: float = 0.55  # rally table-motion must exceed this
                                         # quantile of the whole-video signal
+    # --- audio-free (visual) rally detection --------------------------------
+    use_visual: bool = True         # run the player-engagement detector when
+                                    # player zones are calibrated
+    visual_on_z: float = 1.8        # engagement z-score to open a rally
+    visual_off_z: float = 0.7       # hysteresis: close below this
+    visual_close_gap_s: float = 2.0 # bridge short lulls inside a rally
+    visual_min_duration_s: float = 1.5
+    visual_baseline_s: float = 30.0 # rolling background window per zone
+    visual_seconds_per_stroke: float = 1.4  # stroke estimate from duration
 
 
 @dataclass

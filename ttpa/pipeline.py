@@ -42,10 +42,14 @@ def _log(msg: str) -> None:
 def run_segmentation(ws: Workspace, cfg: PipelineConfig) -> list[Segment]:
     meta = ws.load_meta()
 
-    _log("detecting ball-contact clicks ...")
-    y = load_audio(meta.video_path, cfg.audio.sample_rate)
-    clicks = detect_clicks(y, cfg.audio)
-    _log(f"  {len(clicks.times)} clicks in {clicks.duration:.0f}s of audio")
+    clicks = None
+    try:
+        _log("detecting ball-contact clicks ...")
+        y = load_audio(meta.video_path, cfg.audio.sample_rate)
+        clicks = detect_clicks(y, cfg.audio)
+        _log(f"  {len(clicks.times)} clicks in {clicks.duration:.0f}s of audio")
+    except Exception as exc:  # silent video / no audio stream / decode failure
+        _log(f"  no usable audio ({exc}); falling back to visual detection")
 
     motion: Optional[MotionTrack] = None
     if ws.calibration_path.exists():
@@ -57,11 +61,33 @@ def run_segmentation(ws: Workspace, cfg: PipelineConfig) -> list[Segment]:
             _log("computing region motion (one pass over the video) ...")
             motion = compute_motion(meta.video_path, calib, cfg.motion)
             motion.save(str(ws.motion_path))
-    else:
-        _log("  no calibration yet: segmenting on audio alone")
+    elif clicks is None:
+        raise RuntimeError(
+            "no audio AND no calibration: the visual rally detector needs "
+            "calibrated player zones — run `ttpa calibrate` first")
 
-    segments = segment_rallies(clicks, motion, cfg.segment)
-    _log(f"  {len(segments)} candidate rallies")
+    audio_segs = (segment_rallies(clicks, motion, cfg.segment)
+                  if clicks is not None else [])
+    if audio_segs:
+        _log(f"  audio: {len(audio_segs)} candidate rallies")
+
+    from .segment.visual import merge_segment_lists, segment_rallies_visual
+    visual_segs: list[Segment] = []
+    if cfg.segment.use_visual and motion is not None:
+        visual_segs = segment_rallies_visual(motion, cfg.segment)
+        if visual_segs:
+            _log(f"  visual: {len(visual_segs)} candidate rallies")
+
+    total = meta.duration or (clicks.duration if clicks else 0.0)
+    if audio_segs and visual_segs:
+        segments = merge_segment_lists(audio_segs, visual_segs, total)
+        _log(f"  fused: {len(segments)} candidates")
+    else:
+        segments = audio_segs or visual_segs
+        for i, s in enumerate(segments):
+            s.index = i
+    if not segments:
+        raise RuntimeError("no rallies found by either detector")
     ws.save_json(ws.segments_path,
                  [json.loads(s.model_dump_json()) for s in segments])
     return segments

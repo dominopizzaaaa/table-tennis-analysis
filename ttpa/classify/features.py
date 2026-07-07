@@ -40,8 +40,10 @@ def extract_features(seg: Segment, motion: MotionTrack | None,
             and (clicks[2] - clicks[1]) <= sc.max_bounce_to_bounce_s
         )
 
-    if motion is not None and clicks:
-        t_last = clicks[-1]
+    if motion is not None:
+        # without clicks (visual-only segment) anchor the ending window just
+        # before the detected motion drop-off
+        t_last = clicks[-1] if clicks else max(seg.t_start, seg.t_end - 0.8)
         t0, t1 = t_last - 0.15, t_last + END_WINDOW
         # baseline: mid-rally activity level for each ending region
         b0, b1 = seg.t_start + BASE_PAD, max(seg.t_start + BASE_PAD + 0.1,
