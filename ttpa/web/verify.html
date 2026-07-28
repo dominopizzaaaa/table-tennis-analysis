@@ -10,6 +10,8 @@
   video { width: 100%; background: #000; }
   #detail { padding: 12px 16px; font-size: 14px; line-height: 1.7; }
   #detail .kbd { background: #26262e; border: 1px solid #3a3a45; border-radius: 4px; padding: 0 6px; font-family: monospace; }
+  #detail .hints { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; }
+  #detail .hints .grp { white-space: nowrap; color: #b9b9c8; font-size: 13px; }
   table { border-collapse: collapse; width: 100%; font-size: 13px; }
   th { position: sticky; top: 0; background: #1a1a22; padding: 6px 8px; text-align: left; color: #9a9ab0; z-index: 1; }
   td { padding: 5px 8px; border-bottom: 1px solid #1e1e26; cursor: pointer; white-space: nowrap; }
@@ -26,6 +28,56 @@
   #scoreline { font-weight: 600; color: #7fd4a0; }
   #msg { color: #ffd479; font-size: 13px; }
   select { background: #26262e; color: #eee; border: 1px solid #3a3a45; border-radius: 4px; padding: 3px; }
+  #tourbtn { background: #23232c; border: 1px solid #3a3a45; color: #cfe9da; font-weight: 600; }
+  #tourbtn:hover { background: #2b2b36; }
+
+  /* ---------------- guided welcome tour ---------------- */
+  #tour-veil { position: fixed; inset: 0; z-index: 900; display: none; background: transparent; }
+  #tour-veil.solid { background: rgba(8,8,12,.84); }
+  #tour-spot {
+    position: fixed; z-index: 901; display: none; border-radius: 9px; pointer-events: none;
+    box-shadow: 0 0 0 9999px rgba(8,8,12,.74), 0 0 0 2px #7fd4a0, 0 0 26px 6px rgba(127,212,160,.5);
+    transition: left .28s cubic-bezier(.4,0,.2,1), top .28s cubic-bezier(.4,0,.2,1), width .28s cubic-bezier(.4,0,.2,1), height .28s cubic-bezier(.4,0,.2,1);
+  }
+  #tour-pop {
+    position: fixed; z-index: 902; display: none; width: 360px; max-width: 92vw;
+    background: #1b1b24; border: 1px solid #35353f; border-radius: 12px;
+    box-shadow: 0 16px 48px rgba(0,0,0,.6); color: #e8e8ee; font-size: 14px; overflow: hidden;
+    animation: tpop .2s ease;
+  }
+  #tour-pop.wide { width: 448px; }
+  @keyframes tpop { from { opacity: 0; transform: translateY(6px) scale(.985); } to { opacity: 1; transform: none; } }
+  #tour-pop .t-head { display: flex; align-items: center; justify-content: space-between; padding: 11px 14px 0; }
+  #tour-pop .t-step { font-size: 12px; color: #8a8aa0; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+  #tour-pop .t-x { background: transparent; color: #9a9ab0; border: 0; padding: 3px 7px; font-size: 12.5px; cursor: pointer; border-radius: 6px; }
+  #tour-pop .t-x:hover { background: #2a2a34; color: #fff; }
+  #tour-pop .t-body { padding: 6px 17px 2px; }
+  #tour-pop h3 { margin: 6px 0 8px; font-size: 16.5px; color: #fff; line-height: 1.3; }
+  #tour-pop .t-text { line-height: 1.62; color: #d4d4df; }
+  #tour-pop .t-text b { color: #fff; }
+  #tour-pop .t-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 14px 14px; }
+  #tour-pop .t-dots { display: flex; gap: 5px; flex-wrap: wrap; max-width: 160px; }
+  #tour-pop .t-dot { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 50%; background: #3a3a47; cursor: pointer; transition: background .15s, transform .15s; }
+  #tour-pop .t-dot.on { background: #7fd4a0; transform: scale(1.3); }
+  #tour-pop .t-dot.done { background: #4f7d63; }
+  #tour-pop .t-nav { display: flex; gap: 8px; }
+  #tour-pop .t-btn { background: #2c6e49; color: #fff; border: 0; padding: 7px 15px; border-radius: 7px; cursor: pointer; font-size: 13px; font-weight: 600; }
+  #tour-pop .t-btn:hover { background: #34825a; }
+  #tour-pop .t-btn.t-secondary { background: #3a3a45; }
+  #tour-pop .t-btn.t-secondary:hover { background: #474754; }
+  #tour-pop .t-btn:disabled { opacity: .38; cursor: default; }
+  #tour-pop .t-kbd { display: inline-block; background: #26262e; border: 1px solid #43434f; border-bottom-width: 2px; border-radius: 5px; padding: 0 6px; margin: 0 1px; font-family: ui-monospace, monospace; font-size: 12px; color: #fff; line-height: 1.55; }
+  #tour-pop .t-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 16px; font-size: 13px; margin: 4px 0 2px; }
+  #tour-pop .t-cols b { color: #fff; }
+  #tour-pop .t-legend { margin: 11px 0 4px; display: flex; flex-direction: column; gap: 7px; }
+  #tour-pop .t-lg { background: #14141b; border: 1px solid #2c2c37; border-radius: 8px; padding: 7px 10px; }
+  #tour-pop .t-lg-h { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #8a8aa0; margin-bottom: 5px; }
+  #tour-pop .t-swatch { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 8px; vertical-align: middle; }
+  #tour-pop .t-orange { background: #ffb27a; }
+  #tour-pop .t-green { background: #57c785; }
+  #tour-pop .t-grey { background: #777; }
+  #tour-pop .t-muted { color: #8a8aa0; }
+  @media (prefers-reduced-motion: reduce) { #tour-spot { transition: none; } #tour-pop { animation: none; } }
 </style>
 </head>
 <body>
@@ -42,6 +94,7 @@
     </select>
     <button id="redecode">Re-decode with corrections</button>
     <button id="recompute" class="secondary">Recompute analytics</button>
+    <button id="tourbtn" title="Replay the welcome tour">Tour</button>
     <span id="msg"></span>
   </div>
   <table id="tbl">
@@ -52,8 +105,30 @@
     <tbody></tbody>
   </table>
 </div>
+
+<!-- guided welcome tour -->
+<div id="tour-veil"></div>
+<div id="tour-spot"></div>
+<div id="tour-pop" role="dialog" aria-modal="true" aria-labelledby="t-title">
+  <div class="t-head">
+    <span class="t-step" id="t-step"></span>
+    <button class="t-x" id="t-skip" aria-label="Skip the tour">Skip &times;</button>
+  </div>
+  <div class="t-body">
+    <h3 id="t-title"></h3>
+    <div class="t-text" id="t-text"></div>
+  </div>
+  <div class="t-foot">
+    <div class="t-dots" id="t-dots" aria-hidden="true"></div>
+    <div class="t-nav">
+      <button class="t-btn t-secondary" id="t-back">Back</button>
+      <button class="t-btn" id="t-next">Next</button>
+    </div>
+  </div>
+</div>
+
 <script>
-let points = [], order = [], sel = 0, names = {A: 'A', B: 'B'};
+let points = [], order = [], sel = 0, names = {A: 'A', B: 'B'}, firstLoad = true;
 
 const ENDINGS = ['net_error','out_error','unreturned','serve_fault','let','not_a_point','unknown'];
 function fmt(t){ const m = Math.floor(t/60), s = (t%60).toFixed(0).padStart(2,'0'); return `${m}:${s}`; }
@@ -65,6 +140,7 @@ async function load() {
   document.getElementById('scoreline').textContent =
     `${names.A} ${data.match_score.A} — ${data.match_score.B} ${names.B}   (games)`;
   resort(); render(); select(Math.min(sel, order.length-1), false);
+  if (firstLoad) { firstLoad = false; Tour.maybeAutoStart(); }
 }
 function resort() {
   const mode = document.getElementById('sortmode').value;
@@ -90,6 +166,11 @@ function render() {
   });
 }
 function select(row, scroll) {
+  if (order.length === 0) {
+    document.getElementById('detail').innerHTML =
+      '<span style="color:#888">No points to review yet — run <b>ttpa analyze</b> first.</span>';
+    return;
+  }
   sel = Math.max(0, Math.min(row, order.length - 1));
   const p = points[order[sel]];
   document.querySelectorAll('#tbl tbody tr').forEach((tr, i) => tr.classList.toggle('sel', i === sel));
@@ -102,12 +183,14 @@ function select(row, scroll) {
   document.getElementById('detail').innerHTML =
     `<b>Segment ${p.segment_index}</b> &nbsp; ${fmt(p.t_start)}–${fmt(p.t_end)} &nbsp; ` +
     `${p.is_point ? `game ${p.game_index + 1}, score ${p.score_before[0]}-${p.score_before[1]}, server ${p.server || '?'}` : 'not a point'} ` +
-    `${p.verified ? ' &nbsp;<b style="color:#57c785">✓ verified</b>' : ''}<br>` +
-    `Keys: <span class="kbd">j</span>/<span class="kbd">k</span> next/prev &nbsp; ` +
-    `<span class="kbd">q</span> near won &nbsp; <span class="kbd">w</span> far won &nbsp; ` +
-    `<span class="kbd">n</span> net &nbsp; <span class="kbd">o</span> out &nbsp; <span class="kbd">u</span> unreturned &nbsp; ` +
-    `<span class="kbd">f</span> serve fault &nbsp; <span class="kbd">l</span> let &nbsp; <span class="kbd">x</span> not a point &nbsp; ` +
-    `<span class="kbd">v</span> confirm as-is &nbsp; <span class="kbd">r</span> replay`;
+    `${p.verified ? ' &nbsp;<b style="color:#57c785">✓ verified</b>' : ''}` +
+    `<div class="hints">` +
+      `<span class="grp"><span class="kbd">j</span>/<span class="kbd">k</span> next/prev</span>` +
+      `<span class="grp"><span class="kbd">q</span> near won &nbsp; <span class="kbd">w</span> far won</span>` +
+      `<span class="grp"><span class="kbd">n</span> net &nbsp; <span class="kbd">o</span> out &nbsp; <span class="kbd">u</span> unreturned &nbsp; <span class="kbd">f</span> serve fault</span>` +
+      `<span class="grp"><span class="kbd">l</span> let &nbsp; <span class="kbd">x</span> not a point</span>` +
+      `<span class="grp"><span class="kbd">v</span> confirm as-is &nbsp; <span class="kbd">r</span> replay</span>` +
+    `</div>`;
 }
 async function correct(patch) {
   const p = points[order[sel]];
@@ -122,6 +205,7 @@ async function correct(patch) {
 }
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+  if (Tour.active) return;
   const p = points[order[sel]];
   switch (e.key) {
     case 'j': select(sel + 1); break;
@@ -149,6 +233,250 @@ document.getElementById('recompute').onclick = async () => {
   await fetch('/api/recompute', {method: 'POST'});
   document.getElementById('msg').textContent = 'analytics recomputed.';
 };
+
+/* ======================= guided welcome tour ======================= */
+const Tour = (() => {
+  const KEY = 'ttpa.tour.v1';
+  const veil = document.getElementById('tour-veil');
+  const spot = document.getElementById('tour-spot');
+  const pop  = document.getElementById('tour-pop');
+  const elStep = document.getElementById('t-step');
+  const elTitle = document.getElementById('t-title');
+  const elText = document.getElementById('t-text');
+  const elDots = document.getElementById('t-dots');
+  const btnBack = document.getElementById('t-back');
+  const btnNext = document.getElementById('t-next');
+  const btnSkip = document.getElementById('t-skip');
+
+  const steps = [
+    { id: 'welcome', center: true, title: 'Welcome to point verification 👋',
+      body: `The decoder has already reconstructed the <b>entire match</b> from the video and
+        audio — it's confident about most points and unsure about a handful.
+        <br><br>Your job on this screen: skim the clips it doubts, fix anything it got wrong,
+        and re-decode. Because table-tennis scoring is self-correcting, fixing one point often
+        repairs its neighbours for free.
+        <br><br><span class="t-muted">This takes about a minute — and you can replay it anytime.</span>` },
+
+    { id: 'score', target: '#scoreline', place: 'bottom', title: 'The live match score',
+      body: `Here's the current score, counted in <b>games</b>. It updates every time you
+        re-decode with your corrections, so you always see where the match stands.` },
+
+    { id: 'list', target: '#right', place: 'left', title: 'Every point, in match order',
+      body: `Each row is one candidate point the system found, listed top-to-bottom in the order
+        they happened. Click a row — or press <span class="t-kbd">J</span> /
+        <span class="t-kbd">K</span> — to load that point's clip on the left.` },
+
+    { id: 'cols', target: '#tbl thead tr', place: 'bottom', title: 'What each column means',
+      body: `<div class="t-cols">
+        <div><b>#</b> &nbsp;clip number</div>
+        <div><b>Game</b> &nbsp;which game</div>
+        <div><b>Score</b> &nbsp;score before it</div>
+        <div><b>Srv</b> &nbsp;who served</div>
+        <div><b>Winner</b> &nbsp;who won it</div>
+        <div><b>Ending</b> &nbsp;how it ended</div>
+        <div><b>Len</b> &nbsp;est. strokes</div>
+        <div><b>Conf</b> &nbsp;decoder confidence</div>
+        <div><b>t</b> &nbsp;time in the video</div>
+      </div>` },
+
+    { id: 'colours', target: '#tbl', place: 'left', title: 'Read the colours at a glance',
+      body: `<span class="t-swatch t-orange"></span><b>Orange row</b> — low confidence, the
+        decoder's own doubts.<br>
+        <span class="t-swatch t-green"></span><b>Green left-bar</b> — you've verified this point.<br>
+        <span class="t-swatch t-grey"></span><b>Grey row</b> — flagged as “not a point”.<br><br>
+        Clear the orange rows first and you've done most of the work.` },
+
+    { id: 'sort', target: '#sortmode', place: 'bottom', title: 'Sort by confidence',
+      body: `The pro move: switch this to <b>“lowest confidence first”</b> so the shakiest points
+        float to the top. Review those and the rest of the match usually falls into place on its own.` },
+
+    { id: 'player', target: '#player', place: 'right', title: 'The clip player',
+      body: `The selected point's clip autoplays here, muted. Press <span class="t-kbd">R</span> to
+        replay it or drag the scrubber. Watch for who hit the winning shot or made the final error —
+        that's all you need to judge it.` },
+
+    { id: 'keys', target: '#detail', place: 'right', wide: true, title: 'Judge it with a single key',
+      bodyFn: () => `No mouse needed. For the clip on screen, press one key:
+        <div class="t-legend">
+          <div class="t-lg"><div class="t-lg-h">Who won</div>
+            <div><span class="t-kbd">Q</span> ${esc(names.A)} (near) won &nbsp;
+                 <span class="t-kbd">W</span> ${esc(names.B)} (far) won</div></div>
+          <div class="t-lg"><div class="t-lg-h">How it ended</div>
+            <div><span class="t-kbd">N</span> net &nbsp; <span class="t-kbd">O</span> out &nbsp;
+                 <span class="t-kbd">U</span> unreturned &nbsp; <span class="t-kbd">F</span> serve fault</div></div>
+          <div class="t-lg"><div class="t-lg-h">Special cases</div>
+            <div><span class="t-kbd">L</span> let (replay) &nbsp; <span class="t-kbd">X</span> not a point &nbsp;
+                 <span class="t-kbd">V</span> confirm as-is</div></div>
+          <div class="t-lg"><div class="t-lg-h">Move around</div>
+            <div><span class="t-kbd">J</span> next &nbsp; <span class="t-kbd">K</span> previous &nbsp;
+                 <span class="t-kbd">R</span> replay clip</div></div>
+        </div>
+        Each keypress saves the correction and marks the row
+        <b style="color:#57c785">✓ verified</b>.` },
+
+    { id: 'redecode', target: '#redecode', place: 'bottom', title: 'Re-decode — the clever bit',
+      body: `Every correction becomes a <b>hard rule</b>. Since serve alternates every 2 points and
+        games run to 11 (win by 2), a single fixed point can force several neighbours to their only
+        legal value.
+        <br><br>Fix a batch, then hit <b>Re-decode</b> and the whole scoreline re-solves around your
+        corrections — often snapping low-confidence points into place for free. Repeat until you're happy.` },
+
+    { id: 'recompute', target: '#recompute', place: 'bottom', title: 'Recompute analytics',
+      body: `Happy with the points but tweaked something small? <b>Recompute</b> refreshes the stats
+        without running a full re-decode — handy for a quick update.` },
+
+    { id: 'done', target: '#tourbtn', place: 'bottom', title: "You're all set 🏓",
+      body: `That's the whole workflow. You can reopen this tour anytime from the <b>Tour</b> button.
+        <br><br>Now switch the sort to <b>lowest-confidence first</b> and fix that top orange row —
+        the match will tidy itself up as you go.` },
+  ];
+
+  let idx = 0, active = false, lastFocus = null;
+
+  function esc(s){ const d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
+
+  function renderDots(){
+    elDots.innerHTML = '';
+    steps.forEach((s, i) => {
+      const d = document.createElement('button');
+      d.className = 't-dot' + (i === idx ? ' on' : i < idx ? ' done' : '');
+      d.tabIndex = -1;
+      d.setAttribute('aria-label', 'Go to step ' + (i + 1));
+      d.onclick = () => show(i);
+      elDots.appendChild(d);
+    });
+  }
+
+  function position(s, r){
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const pw = pop.offsetWidth, ph = pop.offsetHeight, gap = 14, m = 12;
+    if (s.center || !r) {
+      veil.classList.add('solid');
+      spot.style.display = 'none';
+      spot.dataset.target = '';
+      pop.style.left = Math.round((vw - pw) / 2) + 'px';
+      pop.style.top  = Math.round((vh - ph) / 2) + 'px';
+      return;
+    }
+    veil.classList.remove('solid');
+    spot.style.display = 'block';
+    spot.dataset.target = s.target;
+    const pad = 6;
+    const sx = clamp(r.left - pad, 3, vw - 6), sy = clamp(r.top - pad, 3, vh - 6);
+    spot.style.left = sx + 'px';
+    spot.style.top  = sy + 'px';
+    spot.style.width  = Math.max(10, Math.min(r.width  + pad * 2, vw - sx - 3)) + 'px';
+    spot.style.height = Math.max(10, Math.min(r.height + pad * 2, vh - sy - 3)) + 'px';
+
+    const space = { bottom: vh - r.bottom, top: r.top, right: vw - r.right, left: r.left };
+    const fits = p => p === 'bottom' ? space.bottom >= ph + gap + m
+                    : p === 'top'    ? space.top    >= ph + gap + m
+                    : p === 'right'  ? space.right  >= pw + gap + m
+                    :                  space.left   >= pw + gap + m;
+    let place = s.place || 'bottom';
+    if (!fits(place)) {
+      const ranked = ['bottom', 'top', 'right', 'left'].sort((a, b) => space[b] - space[a]);
+      place = ranked.find(fits) || ranked[0];
+    }
+    let left, top;
+    if (place === 'bottom')      { top = r.bottom + gap;      left = r.left + r.width / 2 - pw / 2; }
+    else if (place === 'top')    { top = r.top - gap - ph;    left = r.left + r.width / 2 - pw / 2; }
+    else if (place === 'right')  { left = r.right + gap;      top = r.top + r.height / 2 - ph / 2; }
+    else                         { left = r.left - gap - pw;  top = r.top + r.height / 2 - ph / 2; }
+    pop.style.left = clamp(left, m, vw - pw - m) + 'px';
+    pop.style.top  = clamp(top,  m, vh - ph - m) + 'px';
+  }
+
+  function show(i){
+    idx = clamp(i, 0, steps.length - 1);
+    const s = steps[idx];
+    elStep.textContent = `Step ${idx + 1} of ${steps.length}`;
+    elTitle.innerHTML = s.title;
+    elText.innerHTML = s.bodyFn ? s.bodyFn() : s.body;
+    pop.classList.toggle('wide', !!s.wide);
+    btnBack.disabled = idx === 0;
+    btnNext.textContent = idx === steps.length - 1 ? 'Finish ✓' : 'Next ›';
+    renderDots();
+
+    let rect = null;
+    if (!s.center && s.target) {
+      const el = document.querySelector(s.target);
+      if (el) { el.scrollIntoView({ block: 'center', inline: 'nearest' }); rect = el.getBoundingClientRect(); }
+    }
+    position(s, rect);
+    requestAnimationFrame(() => { try { btnNext.focus({ preventScroll: true }); } catch (_) { btnNext.focus(); } });
+  }
+
+  function start(){
+    if (active) return;
+    active = true; idx = 0;
+    lastFocus = document.activeElement;
+    veil.style.display = 'block';
+    pop.style.display = 'block';
+    show(0);
+  }
+  function finish(){
+    if (!active) return;
+    active = false;
+    try { localStorage.setItem(KEY, 'done'); } catch (_) {}
+    veil.style.display = 'none';
+    veil.classList.remove('solid');
+    pop.style.display = 'none';
+    spot.style.display = 'none';
+    if (lastFocus && lastFocus.focus) { try { lastFocus.focus({ preventScroll: true }); } catch (_) {} }
+  }
+  function next(){ idx === steps.length - 1 ? finish() : show(idx + 1); }
+  function prev(){ if (idx > 0) show(idx - 1); }
+
+  function focusables(){
+    return [...pop.querySelectorAll('button')].filter(b => !b.disabled && !b.classList.contains('t-dot'));
+  }
+  function onKey(e){
+    if (!active) return;
+    switch (e.key) {
+      case 'Escape':     e.preventDefault(); e.stopPropagation(); finish(); return;
+      case 'ArrowRight': e.preventDefault(); e.stopPropagation(); next(); return;
+      case 'Enter':      e.preventDefault(); e.stopPropagation(); next(); return;
+      case 'ArrowLeft':  e.preventDefault(); e.stopPropagation(); prev(); return;
+      case 'Tab': {
+        const f = focusables();
+        if (f.length) {
+          const first = f[0], last = f[f.length - 1];
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
+        e.stopPropagation();
+        return;
+      }
+      default:
+        // swallow every other key so the review shortcuts can't fire during the tour
+        e.stopPropagation();
+    }
+  }
+
+  btnNext.addEventListener('click', next);
+  btnBack.addEventListener('click', prev);
+  btnSkip.addEventListener('click', finish);
+  document.addEventListener('keydown', onKey, true);
+  window.addEventListener('resize', () => { if (active) show(idx); });
+  document.getElementById('tourbtn').addEventListener('click', () => { finish(); start(); });
+
+  function maybeAutoStart(){
+    let done = false;
+    try { done = localStorage.getItem(KEY) === 'done'; } catch (_) {}
+    if (!done) start();
+  }
+
+  return {
+    start, finish, maybeAutoStart,
+    get active(){ return active; },
+    get index(){ return idx; },
+    get count(){ return steps.length; },
+  };
+})();
+window.ttpaTour = Tour;
+
 load();
 </script>
 </body>
